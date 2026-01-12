@@ -74,17 +74,6 @@ from PhysicsTools.PatAlgos.tools.helpers import associatePatAlgosToolsTask
 associatePatAlgosToolsTask(process)
 
 
-
-
-
-
-
-
-
-
-
-
-
 # begin inserting configs
 #------------------------------------------
 #  Options - can be given from command line
@@ -172,6 +161,12 @@ if opt.noMagField:
 
 # Set some default options based on others
 if opt.RECOFileName == '': opt.RECOFileName = 'file:RECO_'+str(opt.maxEvents)+'.root'
+
+process.source = cms.Source("PoolSource", fileNames = cms.untracked.vstring())
+
+
+'''
+
 # Input file
 if opt.inputFileName == '':
     if opt.dataTier == 'RAW':
@@ -200,10 +195,36 @@ else:
                                     secondaryFileNames = cms.untracked.vstring(opt.secondaryInputFileName)
                                     )
 
+
+process.source = cms.Source("PoolSource",
+                                    fileNames = cms.untracked.vstring(
+                                        '/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/146559a6-53de-42cb-a8f0-467d717aba1b.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/148b3acc-8f98-4dda-8d8a-3b1bff2f9d5b.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/14ac7bad-8bd7-4bfc-88d4-3cdd325aa391.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/14b681d5-a775-4ab5-b843-5ab8fb5eddb0.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/14b908f1-9333-4c3a-baf6-e44272974bd0.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/135802af-efb5-4e88-a6b2-e44fdf6871f6.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/1387ad7b-f78f-4310-95bb-5c1e46fdcd67.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/135555bb-8ef9-4050-86ee-52c0b72d3305.root',
+'/store/express/Run2024I/ExpressPhysics/FEVT/Express-v2/000/386/924/00000/132fb853-7946-4de9-aad0-a35493958890.root',
+                                        )
+
+)
+'''
+
+
+
 # Fix problem with default config
 process.options = cms.untracked.PSet(
-    SkipEvent = cms.untracked.vstring('ProductNotFound'), wantSummary = cms.untracked.bool(True)
+    #SkipEvent = cms.untracked.vstring('ProductNotFound'), wantSummary = cms.untracked.bool(True)
 )
+
+#process.outputFiles = cms.OutputModule("DQMRootOutputModule",
+#                                     fileName = cms.untracked.string("Ntuple.root"))
+
+
+
+
 
 #________________________________________________________________________
 #                        Main Analysis Module
@@ -243,7 +264,9 @@ process.PhaseINtuplizerPlugin = cms.EDAnalyzer("PhaseIPixelNtuplizer",
     clusterSaveDownscaleFactor     = cms.untracked.int32(500),
     trackSaveDownscaleFactor       = cms.untracked.int32(999999),
     saveDigiTree                   = cms.untracked.bool(False),
-    saveTrackTree                  = cms.untracked.bool(True),
+    saveTrackTree                  = cms.untracked.bool(False),
+    saveClustTree                  = cms.untracked.bool(False),
+    saveEventTree                  = cms.untracked.bool(False),
     saveNonPropagatedExtraTrajTree = cms.untracked.bool(False),
     minTrackPt                     = cms.untracked.double(1.0),
     MC = cms.untracked.bool(False),
@@ -306,53 +329,52 @@ if opt.loadTagsFromPrep != '':
     }
     for cond in str(opt.loadTagsFromPrep).split(','):
         print("Loading condition: ", cond)
-		if opt.noMagField and "Template" in cond:
-			process.GlobalTag.toGet.append(cms.PSet(
-				connect = cms.string('frontier://FrontierPrep/CMS_CONDITIONS'),
-				record = cms.string(Rcds[cond.split("_")[0]]),
-				tag = cms.string(cond),
-				label = cms.untracked.string('0T')))
-		else:
-			process.GlobalTag.toGet.append(cms.PSet(
-				connect = cms.string('frontier://FrontierPrep/CMS_CONDITIONS'),
-				record = cms.string(Rcds[cond.split("_")[0]]),
-				tag = cms.string(cond)))
+        if opt.noMagField and "Template" in cond:
+           process.GlobalTag.toGet.append(cms.PSet(
+                connect = cms.string('frontier://FrontierPrep/CMS_CONDITIONS'),
+                record = cms.string(Rcds[cond.split("_")[0]]),
+                tag = cms.string(cond),
+                label = cms.untracked.string('0T')))
+        else:
+            process.GlobalTag.toGet.append(cms.PSet(
+                connect = cms.string('frontier://FrontierPrep/CMS_CONDITIONS'),
+                record = cms.string(Rcds[cond.split("_")[0]]),
+                tag = cms.string(cond)))
 else:
-	dir   = 'sqlite_file:/afs/cern.ch/user/j/jkarancs/public/DB/Phase1/'
-	Danek = 'sqlite_file:/afs/cern.ch/user/d/dkotlins/public/CMSSW/DB/phase1/'
-	
-        # Test Local DB conditions
-        # Quality
-        #Qua_db          = 'frontier://FrontierProd/CMS_CONDITIONS'
-        Qua_db          = 'frontier://FrontierPrep/CMS_CONDITIONS'
-        #Qua_tag         = 'SiPixelQuality_phase1_2017_v1_hltvalidation'
-        Qua_tag         = 'SiPixelQuality_phase1_2017_v2' # 2017 May 18 version from Tamas
-        
-        # Gains
-        #Gain_db         = 'frontier://FrontierProd/CMS_CONDITIONS'
-        Gain_db         = 'frontier://FrontierPrep/CMS_CONDITIONS'
-        #Gain_db         = dir + '2017_05_17/SiPixelGainCalibration_2017_v1_offline.db'
-        #Gain_tag        = 'SiPixelGainCalibration_2017_v1_hltvalidation'
-        Gain_tag        = 'SiPixelGainCalibration_2017_v4'
-        
-        # LA (RECO)
-        #LA_db           = 'frontier://FrontierProd/CMS_CONDITIONS'
-        LA_db           = 'frontier://FrontierPrep/CMS_CONDITIONS'
-        # MC
-        #LA_db           = dir+'2017_02_13/SiPixelLorentzAngle_phase1_mc_v2.db'
-        #LA_tag          = 'SiPixelLorentzAngle_phase1_mc_v2'
-        # Data
-        #LA_db           = dir+'2017_04_05/SiPixelLorentzAngle_phase1_2017_v1.db'
-        LA_tag          = 'SiPixelLorentzAngle_phase1_2017_v4'
-        
-        # LA (Width)
-        #LA_Width_db     = 'frontier://FrontierProd/CMS_CONDITIONS'
-        #LA_Width_db     = 'frontier://FrontierPrep/CMS_CONDITIONS'
-        LA_Width_db     = dir+'2017_02_13/SiPixelLorentzAngle_forWidth_phase1_mc_v2.db'
-        LA_Width_tag    = 'SiPixelLorentzAngle_forWidth_phase1_mc_v2'
-        
-        # GenErrors
-        if opt.noMagField:
+    dir   = 'sqlite_file:/afs/cern.ch/user/j/jkarancs/public/DB/Phase1/'
+    Danek = 'sqlite_file:/afs/cern.ch/user/d/dkotlins/public/CMSSW/DB/phase1/'
+    # Test Local DB conditions
+    # Quality
+    #Qua_db          = 'frontier://FrontierProd/CMS_CONDITIONS'
+    Qua_db          = 'frontier://FrontierPrep/CMS_CONDITIONS'
+    #Qua_tag         = 'SiPixelQuality_phase1_2017_v1_hltvalidation'
+    Qua_tag         = 'SiPixelQuality_phase1_2017_v2' # 2017 May 18 version from Tamas
+    
+    # Gains
+    #Gain_db         = 'frontier://FrontierProd/CMS_CONDITIONS'
+    Gain_db         = 'frontier://FrontierPrep/CMS_CONDITIONS'
+    #Gain_db         = dir + '2017_05_17/SiPixelGainCalibration_2017_v1_offline.db'
+    #Gain_tag        = 'SiPixelGainCalibration_2017_v1_hltvalidation'
+    Gain_tag        = 'SiPixelGainCalibration_2017_v4'
+    
+    # LA (RECO)
+    #LA_db           = 'frontier://FrontierProd/CMS_CONDITIONS'
+    LA_db           = 'frontier://FrontierPrep/CMS_CONDITIONS'
+    # MC
+    #LA_db           = dir+'2017_02_13/SiPixelLorentzAngle_phase1_mc_v2.db'
+    #LA_tag          = 'SiPixelLorentzAngle_phase1_mc_v2'
+    # Data
+    #LA_db           = dir+'2017_04_05/SiPixelLorentzAngle_phase1_2017_v1.db'
+    LA_tag          = 'SiPixelLorentzAngle_phase1_2017_v4'
+    
+    # LA (Width)
+    #LA_Width_db     = 'frontier://FrontierProd/CMS_CONDITIONS'
+    #LA_Width_db     = 'frontier://FrontierPrep/CMS_CONDITIONS'
+    LA_Width_db     = dir+'2017_02_13/SiPixelLorentzAngle_forWidth_phase1_mc_v2.db'
+    LA_Width_tag    = 'SiPixelLorentzAngle_forWidth_phase1_mc_v2'
+    
+    # GenErrors
+    if opt.noMagField:
         	# 0T GenErrors
         	#GenErr_db       = 'frontier://FrontierProd/CMS_CONDITIONS'
         	#GenErr_db       = 'frontier://FrontierPrep/CMS_CONDITIONS'
@@ -372,7 +394,7 @@ else:
         	# Data
         	#Templates_db       = dir+'2017_03_20/SiPixelTemplateDBObject_phase1_00T_2017_v1.db'
         	#Templates_tag      = 'SiPixelTemplateDBObject_phase1_00T_2017_v1'
-        else:
+    else:
         	# 3.8T GenErrors
         	#GenErr_db       = 'frontier://FrontierProd/CMS_CONDITIONS'
         	GenErr_db       = 'frontier://FrontierPrep/CMS_CONDITIONS'
@@ -399,8 +421,8 @@ else:
         	#Templates_tag      = 'SiPixelTemplateDBObject_phase1_38T_2017_v4_bugfix'
         	Templates_tag      = 'SiPixelTemplateDBObject_phase1_38T_2017_v8'
         
-        # Quality
-        if opt.useLocalQuality :
+    # Quality
+    if opt.useLocalQuality :
         	process.QualityReader = cms.ESSource("PoolDBESSource",
         		DBParameters = cms.PSet(
         			messageLevel = cms.untracked.int32(0),
@@ -411,9 +433,9 @@ else:
         		connect = cms.string(Qua_db))
         	process.es_prefer_QualityReader = cms.ESPrefer("PoolDBESSource","QualityReader")
         
-        # for reco
-        # LA 
-        if opt.useLocalLA :
+    # for reco
+    # LA 
+    if opt.useLocalLA :
         	process.LAReader = cms.ESSource("PoolDBESSource",
         		DBParameters = cms.PSet(
         			messageLevel = cms.untracked.int32(0),
@@ -435,8 +457,8 @@ else:
         		connect = cms.string(LA_Width_db))
         	process.LAWidthprefer = cms.ESPrefer("PoolDBESSource","LAWidthReader")
         
-        # Gain 
-        if opt.useLocalGain :
+    # Gain 
+    if opt.useLocalGain :
         	process.GainsReader = cms.ESSource("PoolDBESSource",
         		DBParameters = cms.PSet(
         			messageLevel = cms.untracked.int32(0),
@@ -447,8 +469,8 @@ else:
         		connect = cms.string(Gain_db))
         	process.Gainprefer = cms.ESPrefer("PoolDBESSource","GainsReader")
         
-        # GenError
-        if opt.useLocalGenErr :
+    # GenError
+    if opt.useLocalGenErr :
         	process.GenErrReader = cms.ESSource("PoolDBESSource",
         		DBParameters = cms.PSet(
         			messageLevel = cms.untracked.int32(0),
@@ -459,8 +481,8 @@ else:
         		connect = cms.string(GenErr_db))
         	process.generrprefer = cms.ESPrefer("PoolDBESSource","GenErrReader")
         
-        # Templates
-        if opt.useLocalTemplates :
+    # Templates
+    if opt.useLocalTemplates :
         	process.TemplatesReader = cms.ESSource("PoolDBESSource",
         		DBParameters = cms.PSet(
         			messageLevel = cms.untracked.int32(0),
@@ -502,19 +524,6 @@ else:
     process.schedule.append(process.PhaseIPixelNtuplizer_step)
     process.schedule.append(process.endjob_step)
 # End of inserted code
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 #do not add changes to your config after this point (unless you know what you are doing)

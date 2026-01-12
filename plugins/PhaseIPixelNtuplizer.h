@@ -171,6 +171,8 @@ private:
   int clusterSaveDownscaling_;
   int trackSaveDownscaling_;
   int eventSaveDownscaling_;
+  bool saveClustTree_;
+  bool saveEventTree_;
   bool saveDigiTree_;
   bool saveTrackTree_;
   bool saveNonPropagatedExtraTrajTree_;

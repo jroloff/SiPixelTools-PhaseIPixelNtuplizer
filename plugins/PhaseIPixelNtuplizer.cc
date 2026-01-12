@@ -27,6 +27,8 @@ PhaseIPixelNtuplizer::PhaseIPixelNtuplizer(edm::ParameterSet const& iConfig) :
   clusterSaveDownscaling_(iConfig.getUntrackedParameter<int>("clusterSaveDownscaleFactor",100)),
   trackSaveDownscaling_(iConfig.getUntrackedParameter<int>("trackSaveDownscaleFactor",1)),
   eventSaveDownscaling_(iConfig.getUntrackedParameter<int>("eventSaveDownscaleFactor",1)),
+  saveClustTree_(iConfig.getUntrackedParameter<bool>("saveClustTree", false)),
+  saveEventTree_(iConfig.getUntrackedParameter<bool>("saveEventTree", false)),
   saveDigiTree_(iConfig.getUntrackedParameter<bool>("saveDigiTree", false)),
   saveTrackTree_(iConfig.getUntrackedParameter<bool>("saveTrackTree", false)),
   saveNonPropagatedExtraTrajTree_(iConfig.getUntrackedParameter<bool>
@@ -117,10 +119,13 @@ void PhaseIPixelNtuplizer::beginJob()
 			      << "\" created." << std::endl;
 
   // Tree definitions
-  eventTree_ = new TTree("eventTree", "The event.");
+  if(saveEventTree_){
+    eventTree_ = new TTree("eventTree", "The event.");
+  }
   if(saveDigiTree_)
     digiTree_ = new TTree("digiTree",   "Digis in the Pixel detector.");
-  clustTree_ = new TTree("clustTree", "Pixel clusters.");
+  if(saveClustTree_)
+    clustTree_ = new TTree("clustTree", "Pixel clusters.");
   if(saveTrackTree_) {
     trackTree_ = new TTree("trackTree", "The track in the event.");
   }
@@ -132,19 +137,23 @@ void PhaseIPixelNtuplizer::beginJob()
   }
   trajROCEfficiencyTree_ = new TTree("trajROCEfficiencyTree", "ROC and module efficiencies.");
   // Event tree
-  eventTree_ -> Branch("event", &evt_, evt_.list.c_str());
+  if(saveEventTree_){
+    eventTree_ -> Branch("event", &evt_, evt_.list.c_str());
+  }
   // Digi tree
   if(saveDigiTree_) {
     digiTree_ -> Branch("event", &evt_,  evt_.list.c_str());
     digiTree_ -> Branch("digi",  &digi_, digi_.list.c_str());
   }
-  // Cluster tree
-  clustTree_ -> Branch("event",     &evt_,         evt_        .list.c_str());
-  clustTree_ -> Branch("mod_on",    &clu_.mod_on,  clu_.mod_on .list.c_str());
-  clustTree_ -> Branch("mod",       &clu_.mod,     clu_.mod    .list.c_str());
-  clustTree_ -> Branch("clust",     &clu_,         clu_        .list.c_str());
-  clustTree_ -> Branch("clust_adc", &clu_.adc,     "adc[size]/F");
-  clustTree_ -> Branch("clust_pix", &clu_.pix,     "pix[size][2]/F");
+  if(saveClustTree_){
+    // Cluster tree
+    clustTree_ -> Branch("event",     &evt_,         evt_        .list.c_str());
+    clustTree_ -> Branch("mod_on",    &clu_.mod_on,  clu_.mod_on .list.c_str());
+    clustTree_ -> Branch("mod",       &clu_.mod,     clu_.mod    .list.c_str());
+    clustTree_ -> Branch("clust",     &clu_,         clu_        .list.c_str());
+    clustTree_ -> Branch("clust_adc", &clu_.adc,     "adc[size]/F");
+    clustTree_ -> Branch("clust_pix", &clu_.pix,     "pix[size][2]/F");
+  }
   // Track tree
   if(saveTrackTree_) {
     trackTree_ -> Branch("event",     &evt_,         evt_        .list.c_str());
